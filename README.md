@@ -22,6 +22,24 @@ GOOGLE_DRIVE_FILE_ID=ID_FILE_GOOGLE_DRIVE_ANDA
 # DATASET_PATH=data/dataset-lain.csv
 ```
 
+Di **Streamlit Community Cloud** tidak ada file `.env`; isi nilainya lewat
+**Settings → Secrets** (`app.py` membaca `st.secrets` sebagai fallback):
+
+```toml
+GOOGLE_DRIVE_FILE_ID = "17PqAZQGPji5Qr81woETmZQ5kPO-vepCt"
+```
+
+## Deploy (Streamlit Community Cloud)
+
+1. Push repo ini ke GitHub (`.env` dan `.streamlit/secrets.toml` tidak ikut
+   karena sudah masuk `.gitignore`).
+2. Buka `share.streamlit.io` → **New app** → pilih repo, branch `main`, dan
+   `app.py` sebagai entrypoint.
+3. Tambahkan secret `GOOGLE_DRIVE_FILE_ID` seperti di atas, lalu **Deploy**.
+
+Catatan: training pertama memakan waktu ~1–2 menit (split + tuning 4 model per
+arah) dan di-cache per sesi server; kunjungan berikutnya cepat.
+
 ## Isi aplikasi
 
 - **Rail kiri — Prediksi DJ**: `Tanggal Prediksi` (masa depan), arah, jam
