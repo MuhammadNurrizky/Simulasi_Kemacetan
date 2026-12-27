@@ -1,0 +1,95 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-28T00:20:00+07:00",
+  "title": "Design System: DSS Arus Lalu Lintas",
+  "extensions": {
+    "colorMeta": {
+      "bg-night": { "role": "neutral", "displayName": "Asphalt Night", "canonical": "#060a0e", "tonalRamp": ["#05080b", "#060a0e", "#0b1118", "#141d27", "#1f2c38", "#33424f", "#60707e", "#a7b4c0"] },
+      "ink-offwhite": { "role": "neutral", "displayName": "Off-white Ink", "canonical": "#eef2f6", "tonalRamp": ["#1a1f24", "#2c333a", "#4a525b", "#707a85", "#98a2ad", "#c0c8d0", "#eef2f6", "#f8fafc"] },
+      "muted-steel": { "role": "neutral", "displayName": "Muted Steel", "canonical": "#91a0ae", "tonalRamp": ["#141a20", "#232c35", "#3a4753", "#576572", "#74828f", "#91a0ae", "#b9c4ce", "#dde4ea"] },
+      "amber-headlight": { "role": "primary", "displayName": "Amber Headlight", "canonical": "#ffc247", "tonalRamp": ["#2a1c05", "#4a3308", "#7a530c", "#aa7411", "#d69519", "#ffc247", "#ffd77e", "#ffe9ba"] },
+      "mint-safe": { "role": "secondary", "displayName": "Mint Safe", "canonical": "#3ddc97", "tonalRamp": ["#062317", "#0a3c28", "#0f5f40", "#17875c", "#26b57d", "#3ddc97", "#7ae8b8", "#bcf4da"] },
+      "rose-jenuh": { "role": "secondary", "displayName": "Rose Jenuh", "canonical": "#ff5a5f", "tonalRamp": ["#2e0a0b", "#4d1214", "#7c1e21", "#ad2c30", "#d84045", "#ff5a5f", "#ff8f93", "#ffc4c6"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Condensed Display", "purpose": "Page titles and time-window values." },
+      "metric": { "displayName": "Condensed Metric", "purpose": "DJ prediction and stat tile values." },
+      "body": { "displayName": "Body", "purpose": "Captions, notes, prediction sentence." },
+      "label": { "displayName": "Tracked Label", "purpose": "Tile and category labels." }
+    },
+    "shadows": [
+      { "name": "panel-ambient", "value": "0 22px 50px rgba(0,0,0,0.35)", "purpose": "Lift smoked panels off the photograph." },
+      { "name": "action-amber", "value": "0 10px 26px rgba(255,194,71,0.22)", "purpose": "Primary action glow beneath the amber button." }
+    ],
+    "motion": [
+      { "name": "ease-standard", "value": "cubic-bezier(0.4, 0, 0.2, 1)", "purpose": "Hover and state transitions (150-200ms)." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "900px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Prediksi DJ action, full-width in the rail.",
+      "html": "<button class=\"ds-btn-primary\">Prediksi DJ</button>",
+      "css": ".ds-btn-primary { font: 700 1rem 'Barlow', sans-serif; color: #0a0f14; background: #ffc247; border: 0; border-radius: 10px; padding: 0 16px; height: 46px; width: 100%; box-shadow: 0 10px 26px rgba(255,194,71,0.22); transition: background 150ms, transform 150ms; cursor: pointer; } .ds-btn-primary:hover { background: #ffd166; transform: translateY(-1px); } .ds-btn-primary:focus-visible { outline: 2px solid #ffc247; outline-offset: 2px; }"
+    },
+    {
+      "name": "Smoked Panel",
+      "kind": "card",
+      "description": "Base panel for form, tiles, charts, and detail boxes.",
+      "html": "<div class=\"ds-panel\"><div class=\"ds-panel-label\">DJ PREDIKSI</div><div class=\"ds-panel-value\">0.684</div></div>",
+      "css": ".ds-panel { background: rgba(8,13,18,0.72); border: 1px solid rgba(255,255,255,0.09); border-radius: 18px; padding: 18px; color: #eef2f6; backdrop-filter: blur(14px); box-shadow: 0 22px 50px rgba(0,0,0,0.35); max-width: 280px; } .ds-panel-label { font: 600 0.72rem 'Barlow', sans-serif; letter-spacing: 0.07em; color: #91a0ae; text-transform: uppercase; } .ds-panel-value { font: 700 3rem/1 'Barlow Condensed', sans-serif; color: #3ddc97; margin-top: 4px; }"
+    },
+    {
+      "name": "Stat Tile",
+      "kind": "card",
+      "description": "Four-up metric tile summarizing windows and counts.",
+      "html": "<div class=\"ds-tile\"><div class=\"ds-tile-label\">JENDELA HARI KERJA</div><div class=\"ds-tile-value\">10:00–15:00</div><div class=\"ds-tile-note\">Puncak 14:00 · Arah Slipi</div></div>",
+      "css": ".ds-tile { background: rgba(8,13,18,0.72); border: 1px solid rgba(255,255,255,0.09); border-radius: 14px; padding: 14px 15px; color: #eef2f6; backdrop-filter: blur(12px); max-width: 240px; } .ds-tile-label { font: 600 0.72rem 'Barlow', sans-serif; letter-spacing: 0.07em; text-transform: uppercase; color: #91a0ae; } .ds-tile-value { font: 700 1.95rem/1.05 'Barlow Condensed', sans-serif; margin-top: 6px; } .ds-tile-note { font: 500 0.78rem/1.35 'Barlow', sans-serif; color: #91a0ae; margin-top: 3px; }"
+    },
+    {
+      "name": "Status Pill",
+      "kind": "chip",
+      "description": "Jenuh / Tidak Jenuh indicator in the result panel.",
+      "html": "<span class=\"ds-pill-safe\">Tidak Jenuh</span> <span class=\"ds-pill-jenuh\">Jenuh</span>",
+      "css": ".ds-pill-safe, .ds-pill-jenuh { font: 700 0.78rem 'Barlow', sans-serif; padding: 7px 12px; border-radius: 999px; display: inline-block; } .ds-pill-safe { background: rgba(61,220,151,0.14); color: #3ddc97; border: 1px solid rgba(61,220,151,0.35); } .ds-pill-jenuh { background: rgba(255,90,95,0.16); color: #ff5a5f; border: 1px solid rgba(255,90,95,0.42); }"
+    },
+    {
+      "name": "Select Input",
+      "kind": "input",
+      "description": "Direction and day selector on translucent fill.",
+      "html": "<select class=\"ds-select\"><option>Arah_Cawang</option></select>",
+      "css": ".ds-select { width: 100%; max-width: 260px; height: 42px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.09); border-radius: 10px; color: #eef2f6; font: 500 0.95rem 'Barlow', sans-serif; padding: 0 12px; transition: border-color 150ms; } .ds-select:hover { border-color: rgba(255,255,255,0.2); } .ds-select:focus-visible { outline: 2px solid #ffc247; outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Night Corridor Console",
+    "overview": "The interface sits like a traffic control console cantilevered over the real night-corridor photograph: the street photograph is the ground, the panels are smoked glass, and headlight amber is the only signal color. It is an Operate surface, so familiarity and scan speed win over decoration; the boldness lives in the material and the left-rail prediction console that answers the user in one panel.",
+    "keyCharacteristics": [
+      "Full-bleed night photograph as page ground, smoked-glass panels floating over it.",
+      "Amber accent reserved for action and data emphasis; mint and rose are semantic only.",
+      "Condensed numerals for DJ and time windows; Barlow for all labels and prose.",
+      "Flat translucent panels with hairline borders, no hard drop shadows beyond ambient ones."
+    ],
+    "rules": [
+      { "name": "The One Signal Rule", "body": "Amber never decorates: it marks the next action, the selected tab, or the Cawang data series. Everything else is neutral or semantic.", "section": "colors" },
+      { "name": "The Condensed Data Rule", "body": "Big numbers and titles use Barlow Condensed; never set paragraphs, labels, or UI controls in the condensed face.", "section": "typography" }
+    ],
+    "dos": [
+      "Do keep the photograph visible between panels; the ground is part of the material.",
+      "Do use amber only for action, active tab, and Cawang series.",
+      "Do show the threshold 0.85 line on every DJ trend chart in rose dashed.",
+      "Do state time windows in 24-hour WIB notation (10:00–15:00)."
+    ],
+    "donts": [
+      "Don't introduce additional chart hues beyond amber, mint, rose, and neutral ink.",
+      "Don't use white card surfaces or light backgrounds; this is a night console.",
+      "Don't put raw data tables in the main prediction rail.",
+      "Don't use emoji as icons or add eyebrow kickers above titles."
+    ]
+  }
+}
