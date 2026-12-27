@@ -10,6 +10,7 @@ from __future__ import annotations
 import io
 import os
 import warnings
+from datetime import date, timedelta
 
 import numpy as np
 import pandas as pd
@@ -38,10 +39,19 @@ DEFAULT_URL = (
     if DEFAULT_FILE_ID
     else ""
 )
+LOCAL_DATASET = os.path.join(
+    os.path.dirname(__file__), "data", "dummy_agregat_sep_des.csv"
+)
+DATA_SOURCE = os.getenv("DATASET_PATH", LOCAL_DATASET).strip()
 FEATURES = ["jam", "hari", "akhir_pekan", "dj_1jam_lalu"]
 DIRECTIONS = ["Arah_Cawang", "Arah_Slipi"]
 DAY_NAMES = ["Senin", "Selasa", "Rabu", "Kamis", "Jumat", "Sabtu", "Minggu"]
 DAY_SHORT = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"]
+# Hari libur nasional tetap yang berada di sekitar periode dataset.
+HOLIDAYS = {
+    date(2026, 12, 25): "Hari Natal",
+    date(2027, 1, 1): "Tahun Baru Masehi",
+}
 RF_SPACE = [
     {"max_depth": 4, "min_samples_leaf": 2},
     {"max_depth": 6, "min_samples_leaf": 2},
@@ -128,7 +138,8 @@ div[data-testid="stForm"]{
 }
 [data-testid="stWidgetLabel"] p{ font:600 .78rem 'Barlow' !important; color:var(--muted) !important;
   letter-spacing:.02em; }
-[data-baseweb="select"] > div, .stNumberInput [data-baseweb="input"]{
+[data-baseweb="select"] > div, .stNumberInput [data-baseweb="input"],
+.stDateInput [data-baseweb="input"]{
   background:rgba(255,255,255,.05) !important; border:1px solid var(--line) !important;
   border-radius:10px !important; color:var(--ink) !important; min-height:42px;
 }
@@ -294,7 +305,7 @@ def preprocess(raw: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, dict]:
     df["period_start"] = df["period_start"].dt.floor("h")
     df = df.sort_values(["direction", "period_start"]).reset_index(drop=True)
 
-    # Grid satu jam + fitur lag sesuai notebook. Celah sengaja tidak diimputasi.
+    # Grid satu jam + fitur hari dan lag sesuai notebook. Celah sengaja tidak diimputasi.
     rows = []
     for direction in DIRECTIONS:
         part = df[df["direction"] == direction].set_index("period_start").sort_index()
@@ -586,7 +597,7 @@ def style_fig(fig: go.Figure, height: int, margin: dict | None = None) -> go.Fig
     return fig
 
 
-def fig_heatmap(stats: dict) -> go.Figure:
+def fig_heatmap(stats: dict, selected_date: date | None = None) -> go.Figure:
     heat = stats["heat"]
     custom = heat.round(3).values
     fig = go.Figure(
@@ -620,6 +631,8 @@ def fig_heatmap(stats: dict) -> go.Figure:
         title_font=dict(color=MUTED, size=12),
     )
     fig.update_yaxes(autorange="reversed", title_text="Hari", title_font=dict(color=MUTED, size=12))
+    if selected_date:
+        fig.update_layout(title_text=f"Peta jam × hari · tanggal acuan {selected_date:%d/%m/%Y}")
     fig.add_shape(
         type="rect",
         x0=-0.5,
@@ -633,7 +646,9 @@ def fig_heatmap(stats: dict) -> go.Figure:
     return style_fig(fig, 360, dict(l=52, r=92, t=16, b=44))
 
 
-def fig_hourly(stats: dict, selected: str | None = None) -> go.Figure:
+def fig_hourly(
+    stats: dict, selected: str | None = None, selected_date: date | None = None
+) -> go.Figure:
     fig = go.Figure()
     for direction, color in [
         ("Arah_Cawang", AMBER),
@@ -667,6 +682,8 @@ def fig_hourly(stats: dict, selected: str | None = None) -> go.Figure:
         title_font=dict(color=MUTED, size=12),
     )
     fig.update_yaxes(range=[0, 1], title_text="Rata-rata DJ", title_font=dict(color=MUTED, size=12))
+    if selected_date:
+        fig.update_layout(title_text=f"Profil per jam · tanggal acuan {selected_date:%d/%m/%Y}")
     return style_fig(fig, 310, dict(l=48, r=16, t=38, b=44))
 
 
@@ -707,7 +724,12 @@ def fig_validation(bundle: dict) -> go.Figure:
 
 def fig_importance(bundle: dict) -> go.Figure:
     imp = bundle["importance"].copy()
-    labels = {"jam": "Jam", "hari": "Hari", "akhir_pekan": "Akhir pekan", "dj_1jam_lalu": "DJ 1 jam lalu"}
+    labels = {
+        "jam": "Jam",
+        "hari": "Hari",
+        "akhir_pekan": "Akhir pekan",
+        "dj_1jam_lalu": "DJ 1 jam lalu",
+    }
     fig = go.Figure()
     for direction, color in [("Arah_Cawang", AMBER), ("Arah_Slipi", MINT)]:
         fig.add_trace(
@@ -759,7 +781,9 @@ def top_bar(counts: dict | None) -> None:
     )
 
 
-def result_panel(direction: str, day_name: str, hour: int, dj: float) -> None:
+def result_panel(
+    direction: str, selected_date: date, day_name: str, hour: int, dj: float
+) -> None:
     status = classify(dj)
     pill_class = "pill-jenuh" if status == "Jenuh" else "pill-safe"
     color = ROSE if status == "Jenuh" else MINT
@@ -771,7 +795,7 @@ def result_panel(direction: str, day_name: str, hour: int, dj: float) -> None:
             <div>
               <div class="result-label">DJ prediksi</div>
               <div class="result-value" style="color:{color}">{dj:.3f}</div>
-              <div class="result-sub">{direction} · {day_name} · {int(hour):02d}:00 WIB</div>
+              <div class="result-sub">{direction} · {selected_date:%d %b %Y} · {day_name} · {int(hour):02d}:00 WIB</div>
             </div>
             <div class="pill {pill_class}">{status}</div>
           </div>
@@ -782,7 +806,7 @@ def result_panel(direction: str, day_name: str, hour: int, dj: float) -> None:
             <div class="gauge-scale"><span>0,00</span><span>Jenuh 0,85</span><span>1,00</span></div>
           </div>
           <div class="result-sentence">
-            {direction} pada hari {day_name}, jam {int(hour):02d}:00 WIB diprediksi memiliki DJ
+            {direction} pada {day_name}, {selected_date:%d %B %Y}, jam {int(hour):02d}:00 WIB diprediksi memiliki DJ
             <b>{dj:.3f}</b> dan terindikasi <b style="color:{color}">{status}</b>.
           </div>
         </div>
@@ -796,6 +820,36 @@ def stat_tile(label: str, value: str, note: str) -> str:
         f'<div class="tile"><div class="tile-label">{label}</div>'
         f'<div class="tile-value">{value}</div><div class="tile-note">{note}</div></div>'
     )
+
+
+def date_context(selected_date: date, counts: dict) -> tuple[str, str, str]:
+    """Konteks tanggal untuk UI; tanggal tidak pernah dikirim sebagai fitur model."""
+    data_start = counts["periode_awal"].date()
+    data_end = counts["periode_akhir"].date()
+    day_name = DAY_NAMES[selected_date.weekday()]
+    if selected_date in HOLIDAYS:
+        holiday_context = (
+            f"⚠️ Tanggal merah/libur — {HOLIDAYS[selected_date]}, "
+            "pola berisiko beda, keyakinan rendah"
+        )
+    elif selected_date.weekday() >= 5:
+        holiday_context = "⚠️ Akhir pekan — pola berisiko beda, keyakinan lebih rendah"
+    else:
+        holiday_context = ""
+
+    if data_start <= selected_date <= data_end:
+        month_names = [
+            "Jan", "Feb", "Mar", "Apr", "Mei", "Jun",
+            "Jul", "Agu", "Sep", "Okt", "Nov", "Des",
+        ]
+        start_label = f"{data_start.day} {month_names[data_start.month - 1]} {data_start.year}"
+        end_label = f"{data_end.day} {month_names[data_end.month - 1]} {data_end.year}"
+        range_context = (
+            f"✅ Dalam rentang data ({start_label} – {end_label})"
+        )
+    else:
+        range_context = ""
+    return day_name, range_context, holiday_context
 
 
 def render_detail(stats: dict, counts: dict) -> None:
@@ -829,21 +883,49 @@ def render_detail(stats: dict, counts: dict) -> None:
     )
 
 
+def selected_date_rows(clean: pd.DataFrame, selected_date: date) -> pd.DataFrame:
+    """Ringkasan observasi aktual untuk tanggal yang dipilih pada form prediksi."""
+    part = clean[clean["period_start"].dt.date == selected_date].copy()
+    if part.empty:
+        return pd.DataFrame(columns=["Tanggal", "Hari", "Jam", *DIRECTIONS, "Sampel"])
+
+    part["jam"] = part["period_start"].dt.hour
+    part["Hari"] = DAY_NAMES[selected_date.weekday()]
+    pivot = part.pivot_table(
+        index="jam", columns="direction", values="dj", aggfunc="mean"
+    ).reindex(columns=DIRECTIONS)
+    samples = part.groupby("jam").size()
+    rows = []
+    for hour, values in pivot.iterrows():
+        rows.append(
+            {
+                "Tanggal": selected_date.strftime("%d/%m/%Y"),
+                "Hari": DAY_NAMES[selected_date.weekday()],
+                "Jam": f"{int(hour):02d}:00",
+                "Arah_Cawang": round(float(values.get("Arah_Cawang", np.nan)), 3),
+                "Arah_Slipi": round(float(values.get("Arah_Slipi", np.nan)), 3),
+                "Sampel": int(samples.get(hour, 0)),
+            }
+        )
+    return pd.DataFrame(rows)
+
+
 # ---------------------------------------------------------------------------
 # Aplikasi
 # ---------------------------------------------------------------------------
 def main() -> None:
     # Dataset dimuat lebih dulu agar dashboard statistik selalu bisa ditampilkan.
     if "clean" not in st.session_state:
-        if not DEFAULT_URL:
+        source = DATA_SOURCE if os.path.exists(DATA_SOURCE) else DEFAULT_URL
+        if not source:
             top_bar(None)
             st.error(
-                "GOOGLE_DRIVE_FILE_ID belum diatur. Buat file .env dan isi variabel "
-                "GOOGLE_DRIVE_FILE_ID dengan ID file Google Drive dataset."
+                "Dataset tidak ditemukan. Letakkan CSV di data/dummy_agregat_sep_des.csv "
+                "atau isi DATASET_PATH/GOOGLE_DRIVE_FILE_ID."
             )
             st.stop()
         try:
-            raw = load_csv(DEFAULT_URL)
+            raw = load_csv(source)
             clean_df, model_df, counts = preprocess(raw)
         except Exception as exc:
             top_bar(None)
@@ -869,19 +951,49 @@ def main() -> None:
     with rail:
         st.markdown(
             '<div class="rail-head"><div class="rail-title">Prediksi DJ</div></div>'
-            '<div class="rail-note">Masukkan arah, jam, hari, dan DJ satu jam sebelumnya. '
+            '<div class="rail-note">Masukkan arah, tanggal, jam, dan DJ satu jam sebelumnya. '
             "Model Random Forest dilatih otomatis dari dataset terbaru.</div>",
             unsafe_allow_html=True,
         )
+        data_start = counts["periode_awal"].date()
+        data_end = counts["periode_akhir"].date()
+        # Tanggal historis hanya dipakai untuk membaca konteks/dashboard.
+        selected_date = st.date_input(
+            "Tanggal Historis",
+            value=data_start,
+            min_value=data_start,
+            max_value=data_end,
+            format="DD/MM/YYYY",
+            help="Pilih tanggal yang tersedia di dalam dataset historis.",
+        )
+        day_name, range_context, holiday_context = date_context(selected_date, counts)
+        context_html = (
+            f'<div class="small-note" style="margin:6px 0 10px">'
+            f'<b>{day_name}</b> · {range_context}'
+            f'{f"<br>{holiday_context}" if holiday_context else ""}'
+            "</div>"
+        )
+        st.markdown(context_html, unsafe_allow_html=True)
+        future_start = data_end + timedelta(days=1)
         with st.form("main_prediction_form", clear_on_submit=False):
+            prediction_date = st.date_input(
+                "Tanggal Prediksi",
+                value=future_start,
+                min_value=future_start,
+                format="DD/MM/YYYY",
+                help="Pilih tanggal masa depan setelah periode data historis.",
+            )
+            prediction_day_name = DAY_NAMES[prediction_date.weekday()]
+            st.markdown(
+                f'<div class="small-note" style="margin:-4px 0 10px">'
+                f'Hari prediksi: <b>{prediction_day_name}</b>'
+                "</div>",
+                unsafe_allow_html=True,
+            )
             direction = st.selectbox("Arah lalu lintas", DIRECTIONS)
-            h1, h2 = st.columns(2)
-            with h1:
-                hour = st.number_input(
-                    "Jam (0–23 WIB)", min_value=0, max_value=23, value=8, step=1
-                )
-            with h2:
-                day_name = st.selectbox("Hari", DAY_NAMES)
+            hour = st.number_input(
+                "Jam (0–23 WIB)", min_value=0, max_value=23, value=8, step=1
+            )
             lag = st.number_input(
                 "DJ 1 jam sebelumnya",
                 min_value=0.0,
@@ -896,7 +1008,7 @@ def main() -> None:
         if submitted:
             with st.spinner("Melatih model dari dataset…"):
                 bundle = train_bundle(model_df)
-            day_idx = DAY_NAMES.index(day_name)
+            day_idx = DAY_NAMES.index(prediction_day_name)
             features = pd.DataFrame(
                 [
                     {
@@ -916,7 +1028,8 @@ def main() -> None:
             )
             st.session_state["result"] = {
                 "direction": direction,
-                "day_name": day_name,
+                "selected_date": prediction_date,
+                "day_name": prediction_day_name,
                 "hour": int(hour),
                 "lag": float(lag),
                 "dj": dj,
@@ -924,7 +1037,11 @@ def main() -> None:
         result = st.session_state.get("result")
         if result:
             result_panel(
-                result["direction"], result["day_name"], result["hour"], result["dj"]
+                result["direction"],
+                result["selected_date"],
+                result["day_name"],
+                result["hour"],
+                result["dj"],
             )
             if result["hour"] not in stats["hour_counts"]:
                 st.markdown(
@@ -950,7 +1067,8 @@ def main() -> None:
         st.markdown(
             '<div class="dash-head"><div>'
             '<h2 class="dash-title">Kapan kemacetan terjadi?</h2>'
-            '<p class="dash-caption">Dibaca dari data historis per arah. Jam efektif berarti '
+            f'<p class="dash-caption">Tanggal acuan: <b>{selected_date:%d/%m/%Y}</b> · '
+            f'{day_name}. Dibaca dari data historis per arah. Jam efektif berarti '
             "rata-rata Derajat Kejenuhan mendekati puncak; prediksi paling berguna di jendela itu.</p>"
             "</div></div>",
             unsafe_allow_html=True,
@@ -993,14 +1111,15 @@ def main() -> None:
 
         with tabs[0]:
             st.plotly_chart(
-                fig_heatmap(stats),
+                fig_heatmap(stats, selected_date),
                 use_container_width=True,
                 theme=None,
                 config={"displayModeBar": False},
             )
             st.markdown(
                 '<div class="small-note">Warna gelap = rata-rata DJ rendah, kuning–merah = '
-                "tinggi. Baris Sabtu–Minggu dibingkai karena polanya berbeda dari hari kerja.</div>",
+                f'tinggi. Tanggal acuan: <b>{selected_date:%d/%m/%Y}</b> ({day_name}). '
+                "Baris Sabtu–Minggu dibingkai karena polanya berbeda dari hari kerja.</div>",
                 unsafe_allow_html=True,
             )
 
@@ -1013,7 +1132,9 @@ def main() -> None:
             )
             st.plotly_chart(
                 fig_hourly(
-                    stats, None if selected == "Kedua arah" else selected
+                    stats,
+                    None if selected == "Kedua arah" else selected,
+                    selected_date,
                 ),
                 use_container_width=True,
                 theme=None,
@@ -1033,6 +1154,17 @@ def main() -> None:
                     }
                 )
             st.dataframe(pd.DataFrame(hour_rows), hide_index=True, use_container_width=True)
+            st.markdown(
+                f'<div class="detail-box" style="margin-top:12px"><h4>Observasi tanggal {selected_date:%d/%m/%Y} · {day_name}</h4>'
+                '<p class="small-note" style="margin-top:4px">Nilai DJ aktual pada tanggal yang dipilih. '
+                'Grafik di atas tetap menampilkan rata-rata historis semua tanggal.</p></div>',
+                unsafe_allow_html=True,
+            )
+            date_rows = selected_date_rows(clean, selected_date)
+            if date_rows.empty:
+                st.info(f"Belum ada observasi pada tanggal {selected_date:%d/%m/%Y}.")
+            else:
+                st.dataframe(date_rows, hide_index=True, use_container_width=True)
 
         with tabs[2]:
             render_detail(stats, counts)
