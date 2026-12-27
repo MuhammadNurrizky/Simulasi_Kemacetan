@@ -10,6 +10,15 @@ pip install -r requirements.txt
 streamlit run app.py
 ```
 
+Sebelum menjalankan aplikasi, buat file `.env` di folder project dengan isi:
+
+```env
+GOOGLE_DRIVE_FILE_ID=ID_FILE_GOOGLE_DRIVE_ANDA
+```
+
+Contoh format tersedia pada `.env.example`. File `.env` sudah masuk ke
+`.gitignore`, sehingga tidak ikut ter-upload ke GitHub.
+
 Aplikasi otomatis mengambil dataset dari Google Drive yang dipakai notebook.
 Pengguna tidak perlu melakukan browse/upload file. Setelah aplikasi terbuka,
 langsung gunakan form input pada halaman utama. Aplikasi hanya menampilkan

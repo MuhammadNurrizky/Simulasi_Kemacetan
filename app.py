@@ -8,6 +8,7 @@ stratified 80/20 -> tuning Random Forest -> prediksi recursive.
 from __future__ import annotations
 
 import io
+import os
 import warnings
 from datetime import date, datetime, time, timedelta
 
@@ -15,10 +16,12 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import streamlit as st
+from dotenv import load_dotenv
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
 
 warnings.filterwarnings("ignore")
+load_dotenv()
 
 
 # ---------------------------------------------------------------------------
@@ -31,8 +34,11 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-DEFAULT_FILE_ID = "1BJ7_XaOJtG7WdhFdZCQ5ZiUuHLomFovt"
-DEFAULT_URL = f"https://drive.google.com/uc?export=download&id={DEFAULT_FILE_ID}"
+DEFAULT_FILE_ID = os.getenv("GOOGLE_DRIVE_FILE_ID", "").strip()
+DEFAULT_URL = (
+    f"https://drive.google.com/uc?export=download&id={DEFAULT_FILE_ID}"
+    if DEFAULT_FILE_ID else ""
+)
 FEATURES = ["jam", "hari", "akhir_pekan", "dj_1jam_lalu"]
 DIRECTIONS = ["Arah_Cawang", "Arah_Slipi"]
 RF_SPACE = [
@@ -360,6 +366,11 @@ def main():
     try:
         # Dataset default digunakan untuk melatih model. Pengguna tidak perlu
         # melakukan browse/upload file untuk memakai form prediksi manual.
+        if not DEFAULT_URL:
+            raise RuntimeError(
+                "GOOGLE_DRIVE_FILE_ID belum diatur. Buat file .env dan isi "
+                "GOOGLE_DRIVE_FILE_ID dengan ID file Google Drive dataset."
+            )
         raw = load_csv(DEFAULT_URL)
         clean, model_df, counts = preprocess(raw)
     except Exception as exc:
